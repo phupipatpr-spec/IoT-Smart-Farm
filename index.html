@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PHUPIPAT Smart Farm</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="app-header">
+      <h1>PHUPIPAT Smart Farm</h1>
+      <p class="subtitle">จัดการโรงเรือน อุปกรณ์ และข้อมูลจาก Virtual ESP32</p>
+    </header>
+
+    <section id="authSection" class="card auth-card">
+      <h2>เข้าสู่ระบบหรือสมัครสมาชิก</h2>
+      <form id="authForm" class="auth-form">
+        <label>Publishable key ของ smart-farm-phupipat
+          <input id="keyInput" type="password" placeholder="sb_publishable_..." autocomplete="off" required>
+        </label>
+        <label>อีเมล
+          <input id="emailInput" type="email" autocomplete="username" required>
+        </label>
+        <label>รหัสผ่าน
+          <input id="passwordInput" type="password" autocomplete="current-password" required minlength="6">
+        </label>
+        <div class="actions">
+          <button type="submit" value="login">เข้าสู่ระบบ</button>
+          <button type="submit" value="signup" class="secondary">สมัครสมาชิก</button>
+        </div>
+      </form>
+      <p id="authMessage" class="message" role="status"></p>
+    </section>
+
+    <section id="appSection" class="hidden">
+      <div class="user-bar row">
+        <span>เข้าสู่ระบบในชื่อ <strong id="userEmail"></strong></span>
+        <button type="button" id="logoutBtn" class="logout">ออกจากระบบ</button>
+      </div>
+
+      <nav class="tabs" aria-label="ตาราง Smart Farm">
+        <button type="button" data-tab="greenhouses" class="secondary" aria-pressed="true">โรงเรือน</button>
+        <button type="button" data-tab="devices" class="secondary" aria-pressed="false">อุปกรณ์</button>
+        <button type="button" data-tab="sensor_logs" class="secondary" aria-pressed="false">ค่าเซนเซอร์</button>
+        <button type="button" data-tab="actuator_logs" class="secondary" aria-pressed="false">คำสั่งควบคุม</button>
+      </nav>
+
+      <section class="card">
+        <form data-form="greenhouses">
+          <h2>เพิ่มโรงเรือน</h2>
+          <div class="fields">
+            <label>ชื่อโรงเรือน <input name="greenhouse_name" required maxlength="100"></label>
+            <label>พืชที่ปลูก <input name="crop_type" maxlength="100"></label>
+            <label>พื้นที่ ตร.ม. <input name="area_sqm" type="number" min="0.01" max="99999999.99" step="0.01" value="100"></label>
+            <label>สถานะ
+              <select name="status">
+                <option>กำลังใช้งาน</option>
+                <option>ปิดปรับปรุง</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit">บันทึกโรงเรือน</button>
+        </form>
+
+        <form data-form="devices" class="hidden">
+          <h2>เพิ่มอุปกรณ์</h2>
+          <div class="fields">
+            <label>โรงเรือน <select id="deviceGreenhouse" name="greenhouse_id" data-number required></select></label>
+            <label>ชื่ออุปกรณ์ <input name="device_name" required maxlength="100"></label>
+            <label>ประเภทอุปกรณ์
+              <select name="device_type">
+                <option value="sensor">เซนเซอร์</option>
+                <option value="actuator">อุปกรณ์ควบคุม</option>
+              </select>
+            </label>
+            <label>หมายเลข GPIO <input name="gpio_pin" type="number" min="0" max="2147483647" step="1" placeholder="เช่น 4"></label>
+          </div>
+          <button type="submit">บันทึกอุปกรณ์</button>
+        </form>
+
+        <form data-form="sensor_logs" class="hidden">
+          <h2>ส่งค่าเซนเซอร์จำลอง</h2>
+          <div class="fields">
+            <label>เซนเซอร์ <select id="sensorDevice" name="device_id" data-number required></select></label>
+            <label>อุณหภูมิ °C <input name="temperature" type="number" min="-999.99" max="999.99" step="0.01" value="28.5"></label>
+            <label>ความชื้น % <input name="humidity" type="number" min="0" max="100" step="0.01" value="65"></label>
+            <label>แสง LDR <input name="light_value" type="number" min="0" max="4095" step="1" value="2450"></label>
+            <label>ค่า VR <input name="vr_value" type="number" min="0" max="4095" step="1" value="1800"></label>
+          </div>
+          <div class="actions">
+            <button type="submit">ส่งค่าเซนเซอร์</button>
+            <button type="button" id="randomBtn" class="secondary">สุ่มค่า</button>
+          </div>
+        </form>
+
+        <form data-form="actuator_logs" class="hidden">
+          <h2>บันทึกคำสั่งควบคุมจำลอง</h2>
+          <div class="fields">
+            <label>อุปกรณ์ <select id="actuatorDevice" name="device_id" data-number required></select></label>
+            <label>สถานะ
+              <select id="actuatorState" name="state" data-number>
+                <option value="0">OFF — ปิด</option>
+                <option value="1">ON — เปิด</option>
+              </select>
+            </label>
+            <label>PWM <input id="pwmLevel" name="pwm_level" type="number" min="0" max="255" step="1" value="0"></label>
+            <label>โหมด
+              <select name="control_mode">
+                <option value="MANUAL">MANUAL</option>
+                <option value="AUTO">AUTO</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit">บันทึกคำสั่ง</button>
+          <p><small>เมื่อปิดอุปกรณ์หรือเลือกปั๊มน้ำ ค่า PWM เป็น 0</small></p>
+        </form>
+
+        <p id="appMessage" class="message" role="status"></p>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2 id="listTitle">รายการโรงเรือน</h2>
+          <button type="button" id="refreshBtn" class="secondary">รีเฟรช</button>
+        </div>
+        <input id="searchInput" type="search" aria-label="ค้นหาในรายการที่แสดง" placeholder="ค้นหาในรายการที่แสดง">
+        <div id="tableWrap" class="table-wrap">
+          <table>
+            <thead><tr id="tableHead"></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <p id="emptyText" class="empty hidden">ไม่พบข้อมูล</p>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
