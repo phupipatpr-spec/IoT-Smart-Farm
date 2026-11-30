@@ -1,9 +1,9 @@
 "use strict";
 
 const SUPABASE_URL = "https://bazqygvxmbfddsaedkar.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_bkjNt8akG1Y-9LLtdktbxQ_fZXPgziq"; // วาง Publishable key ของ smart-farm-phupipat ระหว่างเครื่องหมายคำพูด
+const SUPABASE_ANON_KEY = "sb_publishable_bkjNt8akG1Y-9LLtdktbxQ_fZXPgziq"; // ใส่ Publishable key ของ smart-farm-phupipat ตรงนี้
+
 const $ = id => document.getElementById(id);
-$("keyInput").value = SUPABASE_ANON_KEY;
 const forms = [...document.querySelectorAll("[data-form]")];
 const tabs = [...document.querySelectorAll("[data-tab]")];
 const authForm = $("authForm");
@@ -43,8 +43,6 @@ const tables = {
 const tableNames = Object.keys(tables);
 const records = Object.fromEntries(tableNames.map(name => [name, []]));
 let client = null;
-let clientKey = "";
-let authSubscription = null;
 let currentUser = null;
 let activeTable = "greenhouses";
 let busy = false;
@@ -71,33 +69,30 @@ async function run(action) {
   }
 }
 
-function getClient(key) {
-  if (key === clientKey && client) return client;
-  if (!window.supabase) throw new Error("โหลด Supabase ไม่สำเร็จ ลองตรวจอินเทอร์เน็ตแล้วเปิดหน้าใหม่");
+function getClient() {
+  if (client) return client;
 
-  authSubscription?.unsubscribe();
-  client?.auth.stopAutoRefresh();
+  const key = SUPABASE_ANON_KEY.trim();
+  if (!key.startsWith("sb_publishable_")) {
+    throw new Error("ใส่ Publishable key ของ smart-farm-phupipat ใน SUPABASE_ANON_KEY ที่ไฟล์ app.js ก่อนเข้าสู่ระบบ");
+  }
+  if (!window.supabase) {
+    throw new Error("โหลด Supabase ไม่สำเร็จ ลองตรวจอินเทอร์เน็ตแล้วเปิดหน้าใหม่");
+  }
 
-  const next = window.supabase.createClient(SUPABASE_URL, key, {
+  client = window.supabase.createClient(SUPABASE_URL, key, {
     auth: { persistSession: false, detectSessionInUrl: false }
   });
-  client = next;
-  clientKey = key;
 
-  authSubscription = client.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT" && client === next && currentUser) showLogin();
-  }).data.subscription;
+  client.auth.onAuthStateChange(event => {
+    if (event === "SIGNED_OUT" && currentUser) showLogin();
+  });
 
   return client;
 }
 
 async function authenticate(isSignup) {
-  const key = $("keyInput").value.trim();
-  if (!key.startsWith("sb_publishable_")) {
-    throw new Error("กรอก Publishable key ของ smart-farm-phupipat ที่ขึ้นต้นด้วย sb_publishable_");
-  }
-
-  const supabaseClient = getClient(key);
+  const supabaseClient = getClient();
   const credentials = {
     email: $("emailInput").value.trim(),
     password: $("passwordInput").value
